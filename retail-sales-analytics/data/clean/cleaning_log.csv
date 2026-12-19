@@ -1,0 +1,8 @@
+step,rows
+raw rows,165166
+exact duplicate rows removed,1958
+unparseable dates dropped,0
+missing prices imputed from catalogue,765
+non-positive quantities removed,484
+segment blanks recovered from same order,2661
+clean rows,162724

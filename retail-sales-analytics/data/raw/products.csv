@@ -1,0 +1,41 @@
+product_id,product_name,category,list_price,margin_pct
+P001,Cold Brew Coffee 500ml,Beverages,4.5,0.55
+P002,Sparkling Water 6pk,Beverages,5.99,0.35
+P003,Green Tea Box 20,Beverages,4.2,0.5
+P004,Orange Juice 1L,Beverages,3.49,0.3
+P005,Energy Drink 4pk,Beverages,7.99,0.4
+P006,Craft Soda 330ml,Beverages,2.29,0.45
+P007,Ground Coffee 250g,Beverages,6.99,0.48
+P008,Iced Tea 1L,Beverages,2.99,0.38
+P009,Sea Salt Crisps,Snacks,2.49,0.4
+P010,Mixed Nuts 200g,Snacks,5.49,0.42
+P011,Dark Chocolate Bar,Snacks,3.29,0.45
+P012,Granola Bars 6pk,Snacks,4.79,0.38
+P013,Popcorn Sweet & Salty,Snacks,2.99,0.5
+P014,Trail Mix 300g,Snacks,6.49,0.44
+P015,Rice Crackers,Snacks,2.19,0.36
+P016,Fruit Gummies,Snacks,1.99,0.52
+P017,Scented Candle,Home,12.99,0.62
+P018,Ceramic Mug,Home,8.49,0.58
+P019,Kitchen Towel 3pk,Home,9.99,0.5
+P020,Storage Jar Set,Home,19.99,0.46
+P021,Cotton Throw Blanket,Home,34.99,0.52
+P022,Bamboo Cutting Board,Home,16.99,0.48
+P023,LED Desk Lamp,Home,24.99,0.4
+P024,Photo Frame,Home,11.49,0.55
+P025,Hand Cream 75ml,Personal Care,6.49,0.6
+P026,Shampoo 400ml,Personal Care,7.99,0.42
+P027,Body Lotion 250ml,Personal Care,9.49,0.55
+P028,Face Mask 5pk,Personal Care,8.99,0.65
+P029,Toothpaste Whitening,Personal Care,3.99,0.33
+P030,Sunscreen SPF50,Personal Care,11.99,0.5
+P031,Lip Balm,Personal Care,2.99,0.68
+P032,Soap Bar Set,Personal Care,7.49,0.52
+P033,Gift Hamper Small,Gifts,29.99,0.45
+P034,Gift Hamper Large,Gifts,59.99,0.42
+P035,Greeting Card,Gifts,3.49,0.7
+P036,Wrapping Paper Roll,Gifts,4.99,0.6
+P037,Advent Calendar,Gifts,14.99,0.38
+P038,Chocolate Box 500g,Gifts,18.99,0.4
+P039,Festive Candle Trio,Gifts,21.99,0.58
+P040,Party Balloons Pack,Gifts,3.99,0.65
