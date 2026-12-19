@@ -36,7 +36,12 @@ Assumption: cost is based on undiscounted price × (1 − product margin), so di
 ## Headline KPIs
 Revenue **$2.37M** · Profit **$1.01M (42.8% margin)** · **77,621** orders · Avg order value **$30.53** · 2025 revenue **+9.7%** vs 2024.
 
-## Dashboard
+## Live dashboard
+**https://javidjs07.github.io/retail-sales-analytics/**
+
+Interactive version of the dashboard (year filter, live charts). It is served by GitHub Pages from `index.html` and rebuilt by `.github/workflows/refresh-dashboard.yml` every Monday, on any change to `data/raw/` or `python/`, or on demand from the Actions tab. To use real data, replace `data/raw/sales_raw.csv` and the dashboard updates itself.
+
+## Dashboard screenshots
 ![Overview](dashboard/1_overview.png)
 ![Products](dashboard/2_products.png)
 ![Opportunities](dashboard/3_opportunities.png)

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Retail Sales Dashboard</title>
+<meta name="claude:search" content="Interactive retail sales dashboard for a synthetic shop dataset covering 2024 and 2025. Pick a year to see revenue, profit margin, orders, monthly trend, categories, top products, store basket size and weekday pattern. Resembles a Power BI sales report.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#F5F7FA;--panel:#fff;--ink:#0F2742;--mute:#5B6B7F;--line:#DCE3EB;--teal:#2A9D8F;--navy:#1F3A5F;--amber:#E9A23B;--red:#C0392B;--grid:#E6ECF2;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0E1726;--panel:#15233A;--ink:#E8EEF6;--mute:#9AABC0;--line:#27395A;--teal:#3DBBAA;--navy:#7FA6DB;--amber:#F0B45A;--red:#E5675A;--grid:#22324F;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0E1726;--panel:#15233A;--ink:#E8EEF6;--mute:#9AABC0;--line:#27395A;--teal:#3DBBAA;--navy:#7FA6DB;--amber:#F0B45A;--red:#E5675A;--grid:#22324F;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:24px 20px 48px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:20px}
+h1{font-size:22px;font-weight:600;margin:0}
+.sub{color:var(--mute);font-size:13px;margin:2px 0 0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{font:inherit;font-size:13px;padding:7px 16px;background:var(--panel);color:var(--ink);border:0;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--navy);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);background:var(--panel);border:1px solid var(--line);border-radius:6px;margin-bottom:16px}
+.kpi{padding:16px 18px}.kpi+.kpi{border-left:1px solid var(--line)}
+.kpi b{display:block;font-size:26px;font-weight:600;letter-spacing:-.01em}
+.kpi span{color:var(--mute);font-size:12.5px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px}
+.panel.wide{grid-column:1/-1}
+h2{font-size:14px;font-weight:600;margin:0 0 2px}.note{color:var(--mute);font-size:12.5px;margin:0 0 10px}
+.box{position:relative;height:240px}.wide .box{height:280px}
+footer{color:var(--mute);font-size:12px;margin-top:18px}
+@media (max-width:720px){.kpis{grid-template-columns:repeat(2,1fr)}.kpi:nth-child(3){border-left:0}.kpi:nth-child(n+3){border-top:1px solid var(--line)}.grid{grid-template-columns:1fr}}
+</style></head><body><main>
+<header><div><h1>Retail sales, 2024 to 2025</h1><p class="sub">Synthetic data, 6 stores and 40 products</p></div>
+<div class="seg" role="group" aria-label="Year"><button data-y="all" aria-pressed="true">Both years</button><button data-y="2024" aria-pressed="false">2024</button><button data-y="2025" aria-pressed="false">2025</button></div></header>
+<section class="kpis" id="kpis"></section>
+<section class="grid">
+<div class="panel wide"><h2>Monthly revenue</h2><p class="note" id="mnote"></p><div class="box"><canvas id="c1"></canvas></div></div>
+<div class="panel"><h2>Revenue by category</h2><p class="note">Label shows profit margin</p><div class="box"><canvas id="c2"></canvas></div></div>
+<div class="panel"><h2>Top 10 products by revenue</h2><p class="note" id="pnote"></p><div class="box"><canvas id="c3"></canvas></div></div>
+<div class="panel"><h2>Units per order by store</h2><p class="note" id="snote"></p><div class="box"><canvas id="c4"></canvas></div></div>
+<div class="panel"><h2>Average daily revenue by weekday</h2><p class="note" id="dnote"></p><div class="box"><canvas id="c5"></canvas></div></div>
+</section>
+<footer>Built from SQLite with Python. Margin uses catalogue cost, and discounts reduce profit.</footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+const D={"all": {"kpi": {"rev": 2369879.72, "profit": 1013251.63, "orders": 77621.0, "units": 255695.0}, "category": [{"c": "Gifts", "rev": 1161200.2, "m": 44.0}, {"c": "Home", "rev": 450700.6, "m": 47.5}, {"c": "Personal Care", "rev": 411308.0, "m": 38.2}, {"c": "Beverages", "rev": 279246.8, "m": 37.1}, {"c": "Snacks", "rev": 67424.1, "m": 41.1}], "products": [{"p": "Chocolate Box 500g", "rev": 476954.4, "m": 38.9}, {"p": "Toothpaste Whitening", "rev": 284461.5, "m": 31.8}, {"p": "Gift Hamper Large", "rev": 272216.3, "m": 40.9}, {"p": "Gift Hamper Small", "rev": 151668.0, "m": 44.0}, {"p": "Storage Jar Set", "rev": 146486.0, "m": 45.0}, {"p": "Sparkling Water 6pk", "rev": 108781.7, "m": 33.9}, {"p": "Festive Candle Trio", "rev": 103022.7, "m": 57.2}, {"p": "Wrapping Paper Roll", "rev": 90439.3, "m": 59.2}, {"p": "Bamboo Cutting Board", "rev": 74685.9, "m": 47.1}, {"p": "Energy Drink 4pk", "rev": 74420.6, "m": 38.9}], "stores": [{"s": "Downtown", "rev": 528946.6, "o": 17043, "u": 57237}, {"s": "Online", "rev": 482261.1, "o": 15523, "u": 52089}, {"s": "Suburban Mall", "rev": 406368.2, "o": 13127, "u": 44196}, {"s": "Riverside", "rev": 361644.7, "o": 11562, "u": 38788}, {"s": "University", "rev": 347515.3, "o": 11064, "u": 37121}, {"s": "Airport", "rev": 243143.8, "o": 9302, "u": 26264}], "weekday": {"Friday": 3562.0, "Monday": 2768.0, "Saturday": 4204.0, "Sunday": 3819.0, "Thursday": 2942.0, "Tuesday": 2634.0, "Wednesday": 2781.0}, "disc": {"Discounted": 30.1, "Full price": 43.8}}, "2024": {"kpi": {"rev": 1130254.2, "profit": 483237.89, "orders": 37005.0, "units": 122173.0}, "category": [{"c": "Gifts", "rev": 553264.8, "m": 44.0}, {"c": "Home", "rev": 213490.9, "m": 47.5}, {"c": "Personal Care", "rev": 197062.8, "m": 38.3}, {"c": "Beverages", "rev": 134174.8, "m": 37.1}, {"c": "Snacks", "rev": 32261.0, "m": 41.0}], "products": [{"p": "Chocolate Box 500g", "rev": 225404.5, "m": 38.8}, {"p": "Toothpaste Whitening", "rev": 135744.5, "m": 31.8}, {"p": "Gift Hamper Large", "rev": 130628.1, "m": 40.9}, {"p": "Gift Hamper Small", "rev": 71906.8, "m": 44.0}, {"p": "Storage Jar Set", "rev": 68597.3, "m": 45.0}, {"p": "Sparkling Water 6pk", "rev": 52776.6, "m": 33.9}, {"p": "Festive Candle Trio", "rev": 49892.8, "m": 57.2}, {"p": "Wrapping Paper Roll", "rev": 43609.9, "m": 59.2}, {"p": "Energy Drink 4pk", "rev": 35038.2, "m": 38.9}, {"p": "Bamboo Cutting Board", "rev": 34795.3, "m": 47.1}], "stores": [{"s": "Downtown", "rev": 254651.3, "o": 8206, "u": 27430}, {"s": "Online", "rev": 228382.6, "o": 7384, "u": 24846}, {"s": "Suburban Mall", "rev": 194418.7, "o": 6295, "u": 21308}, {"s": "Riverside", "rev": 175603.8, "o": 5491, "u": 18608}, {"s": "University", "rev": 162892.0, "o": 5225, "u": 17500}, {"s": "Airport", "rev": 114305.9, "o": 4404, "u": 12481}], "weekday": {"Friday": 3420.0, "Monday": 2653.0, "Saturday": 4035.0, "Sunday": 3638.0, "Thursday": 2785.0, "Tuesday": 2457.0, "Wednesday": 2652.0}, "disc": {"Discounted": 29.9, "Full price": 43.8}}, "2025": {"kpi": {"rev": 1239625.52, "profit": 530013.74, "orders": 40616.0, "units": 133522.0}, "category": [{"c": "Gifts", "rev": 607935.4, "m": 43.9}, {"c": "Home", "rev": 237209.8, "m": 47.6}, {"c": "Personal Care", "rev": 214245.2, "m": 38.2}, {"c": "Beverages", "rev": 145072.0, "m": 37.1}, {"c": "Snacks", "rev": 35163.2, "m": 41.1}], "products": [{"p": "Chocolate Box 500g", "rev": 251549.8, "m": 38.9}, {"p": "Toothpaste Whitening", "rev": 148717.0, "m": 31.8}, {"p": "Gift Hamper Large", "rev": 141588.2, "m": 41.0}, {"p": "Gift Hamper Small", "rev": 79761.2, "m": 44.0}, {"p": "Storage Jar Set", "rev": 77888.7, "m": 45.1}, {"p": "Sparkling Water 6pk", "rev": 56005.1, "m": 33.8}, {"p": "Festive Candle Trio", "rev": 53129.9, "m": 57.2}, {"p": "Wrapping Paper Roll", "rev": 46829.4, "m": 59.2}, {"p": "Bamboo Cutting Board", "rev": 39890.6, "m": 47.1}, {"p": "Energy Drink 4pk", "rev": 39382.3, "m": 38.9}], "stores": [{"s": "Downtown", "rev": 274295.3, "o": 8837, "u": 29807}, {"s": "Online", "rev": 253878.5, "o": 8139, "u": 27243}, {"s": "Suburban Mall", "rev": 211949.5, "o": 6832, "u": 22888}, {"s": "Riverside", "rev": 186041.0, "o": 6071, "u": 20180}, {"s": "University", "rev": 184623.3, "o": 5839, "u": 19621}, {"s": "Airport", "rev": 128837.8, "o": 4898, "u": 13783}], "weekday": {"Friday": 3704.0, "Monday": 2885.0, "Saturday": 4372.0, "Sunday": 4000.0, "Thursday": 3099.0, "Tuesday": 2815.0, "Wednesday": 2907.0}, "disc": {"Discounted": 30.2, "Full price": 43.8}}, "monthly": {"2024": [68562, 75492, 80581, 78431, 83520, 84994, 84015, 88000, 82518, 89438, 126855, 187848], "2025": [76884, 77529, 82934, 85299, 94801, 88363, 96586, 101743, 91767, 94378, 138033, 211310]}};
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const $=id=>document.getElementById(id);
+const usd=n=>"$"+Math.round(n).toLocaleString("en-US");
+const k=n=>"$"+(n/1000).toFixed(0)+"K";
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const DAYS=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+let year="all",charts={};
+function mk(id,cfg){if(charts[id])charts[id].destroy();charts[id]=new Chart($(id),cfg);}
+function base(extra){const t=css("--mute"),g=css("--grid");return Object.assign({responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:t},grid:{display:false}},y:{ticks:{color:t},grid:{color:g}}}},extra||{});}
+function render(){
+ const d=D[year],kp=d.kpi;
+ $("kpis").innerHTML=[[usd(kp.rev),"Revenue"],[(kp.profit/kp.rev*100).toFixed(1)+"%","Profit margin"],[Math.round(kp.orders).toLocaleString("en-US"),"Orders"],["$"+(kp.rev/kp.orders).toFixed(2),"Average order value"]].map(a=>`<div class="kpi"><b>${a[0]}</b><span>${a[1]}</span></div>`).join("");
+ const navy=css("--navy"),teal=css("--teal"),amber=css("--amber"),red=css("--red"),mute=css("--mute");
+ // monthly
+ const ys=year==="all"?["2024","2025"]:[year];
+ const ds=ys.map((y,i)=>({label:y,data:D.monthly[y],borderColor:y==="2024"&&ys.length>1?mute:navy,backgroundColor:y==="2024"&&ys.length>1?mute:navy,borderDash:y==="2024"&&ys.length>1?[6,4]:[],tension:.25,pointRadius:3}));
+ const o=base({plugins:{legend:{display:ys.length>1,labels:{color:css("--ink")}}}});o.scales.y.ticks.callback=k;
+ mk("c1",{type:"line",data:{labels:MON,datasets:ds},options:o});
+ const tot=ys.map(y=>D.monthly[y]),sum=a=>a.reduce((x,y)=>x+y,0),nd=ys.map((y,i)=>(D.monthly[y][10]+D.monthly[y][11])),all=sum(tot.map(sum));
+ $("mnote").textContent="November and December make up "+(sum(nd)/all*100).toFixed(0)+"% of revenue in the selected period.";
+ // category
+ const o2=base({indexAxis:"y"});o2.scales.x={ticks:{color:mute,callback:k},grid:{color:css("--grid")}};o2.scales.y={ticks:{color:mute},grid:{display:false}};
+ mk("c2",{type:"bar",data:{labels:d.category.map(x=>x.c+" ("+x.m.toFixed(0)+"%)"),datasets:[{data:d.category.map(x=>x.rev),backgroundColor:teal}]},options:o2});
+ // products
+ const o3=base({indexAxis:"y"});o3.scales.x={ticks:{color:mute,callback:k},grid:{color:css("--grid")}};o3.scales.y={ticks:{color:mute,font:{size:11}},grid:{display:false}};
+ mk("c3",{type:"bar",data:{labels:d.products.map(x=>x.p),datasets:[{data:d.products.map(x=>x.rev),backgroundColor:navy}]},options:o3});
+ $("pnote").textContent=d.products[0].p+" leads with "+(d.products[0].rev/kp.rev*100).toFixed(0)+"% of revenue.";
+ // stores
+ const st=d.stores.map(s=>({n:s.s,u:s.u/s.o}));
+ const o4=base();o4.scales.y.min=0;
+ mk("c4",{type:"bar",data:{labels:st.map(s=>s.n),datasets:[{data:st.map(s=>+s.u.toFixed(2)),backgroundColor:st.map(s=>s.n==="Airport"?red:teal)}]},options:o4});
+ const lo=st.reduce((a,b)=>a.u<b.u?a:b);$("snote").textContent=lo.n+" has the smallest baskets at "+lo.u.toFixed(2)+" units per order.";
+ // weekday
+ mk("c5",{type:"bar",data:{labels:DAYS.map(x=>x.slice(0,3)),datasets:[{data:DAYS.map(x=>d.weekday[x]),backgroundColor:DAYS.map(x=>x==="Saturday"?amber:navy)}]},options:(()=>{const p=base();p.scales.y.ticks.callback=k;return p;})()});
+ $("dnote").textContent="Saturday averages "+usd(d.weekday.Saturday)+" a day, Tuesday "+usd(d.weekday.Tuesday)+".";
+}
+document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{year=b.dataset.y;document.querySelectorAll(".seg button").forEach(x=>x.setAttribute("aria-pressed",x===b));render();});
+matchMedia("(prefers-color-scheme:dark)").addEventListener("change",render);
+render();
+</script></body></html>

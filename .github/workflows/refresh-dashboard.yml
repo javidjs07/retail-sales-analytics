@@ -1,0 +1,31 @@
+name: Refresh dashboard
+on:
+  push:
+    branches: [main]
+    paths: ["data/raw/**", "python/**"]
+  schedule:
+    - cron: "0 6 * * 1"        # every Monday 06:00 UTC
+  workflow_dispatch:            # "Run workflow" button in the Actions tab
+permissions:
+  contents: write
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install pandas numpy matplotlib
+      - name: Clean data, load SQLite, rebuild dashboard
+        run: |
+          python python/02_clean_data.py
+          python python/03_dashboard.py
+          python python/05_interactive_dashboard.py
+          cp dashboard/interactive_dashboard.html index.html
+      - name: Commit changes
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "Refresh dashboard"
+          git push
