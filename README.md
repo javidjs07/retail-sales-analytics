@@ -41,6 +41,10 @@ Revenue **$2.37M** · Profit **$1.01M (42.8% margin)** · **77,621** orders · A
 
 Interactive version of the dashboard (year filter, live charts). It is served by GitHub Pages from `index.html` and rebuilt by `.github/workflows/refresh-dashboard.yml` every Monday, on any change to `data/raw/` or `python/`, or on demand from the Actions tab. To use real data, replace `data/raw/sales_raw.csv` and the dashboard updates itself.
 
+**Live markets page:** https://javidjs07.github.io/retail-sales-analytics/live.html — live TradingView widgets (ticker, historical chart, market overview) plus a 30-second spot tracker (gold-api.com).
+
+**Live sales page:** https://javidjs07.github.io/retail-sales-analytics/sales-live.html — runs in demo mode with simulated orders. To use real sales: put orders in a Google Sheet with the columns in `data/live_sales_template.csv`, choose File → Share → Publish to web → CSV, and paste that link into `SALES_CSV_URL` at the top of `sales-live.html`.
+
 ## Dashboard screenshots
 ![Overview](dashboard/1_overview.png)
 ![Products](dashboard/2_products.png)

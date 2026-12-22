@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Live Markets</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#F5F7FA;--panel:#fff;--ink:#0F2742;--mute:#5B6B7F;--line:#DCE3EB;--up:#1E8E5A;--down:#C0392B;--navy:#1F3A5F;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{--bg:#0E1726;--panel:#15233A;--ink:#E8EEF6;--mute:#9AABC0;--line:#27395A;--up:#3DCB8A;--down:#E5675A;--navy:#7FA6DB;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:24px 20px 48px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:18px}
+h1{font-size:22px;font-weight:600;margin:0}.sub{color:var(--mute);font-size:13px;margin:2px 0 0}
+a{color:var(--navy)}
+.status{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--mute)}
+.dot.ok{background:var(--up);animation:pulse 2s infinite}.dot.bad{background:var(--down)}
+@keyframes pulse{50%{opacity:.35}}@media (prefers-reduced-motion:reduce){.dot.ok{animation:none}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px}
+.card h2{font-size:13px;font-weight:500;color:var(--mute);margin:0}
+.price{font-size:25px;font-weight:600;letter-spacing:-.01em;margin:2px 0}
+.chg{font-size:13px;font-weight:500}.up{color:var(--up)}.down{color:var(--down)}
+svg{width:100%;height:46px;display:block;margin-top:6px}svg polyline{fill:none;stroke:var(--navy);stroke-width:1.8;stroke-linejoin:round}
+.sm{color:var(--mute);font-size:12px}
+.w{margin-bottom:14px;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--panel)}.w h2{font-size:14px;font-weight:600;margin:0;padding:12px 16px 0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px;margin-top:14px}
+.panel b{font-weight:600}
+</style></head><body><main>
+<header><div><h1>Live markets</h1><p class="sub">Spot prices in USD. <a href="index.html">Sales dashboard</a> · <a href="sales-live.html">Live sales</a></p></div>
+<div class="status"><span class="dot" id="dot"></span><span id="stat">Connecting...</span></div></header>
+<div class="w"><div class="tradingview-widget-container" id="w-tape"><div class="tradingview-widget-container__widget"></div></div></div>
+<div class="w"><h2>Price chart with history</h2><div class="tradingview-widget-container" id="w-chart" style="height:520px"><div class="tradingview-widget-container__widget" style="height:100%"></div></div></div>
+<div class="w"><h2>Market overview</h2><div class="tradingview-widget-container" id="w-over"><div class="tradingview-widget-container__widget"></div></div></div>
+<h2 style="font-size:14px;font-weight:600;margin:18px 0 10px">Spot price tracker (refreshes every 30 seconds)</h2>
+<section class="grid" id="grid"></section>
+<section class="panel" id="insight"><b>Market snapshot</b><p class="sm" id="ins">Waiting for the first prices.</p></section>
+<p class="sm">Prices refresh every 30 seconds. Change is measured from the first price this browser recorded, and the chart keeps your last 120 readings. Charts by TradingView, spot tracker by gold-api.com. Not financial advice.</p>
+</main>
+<script>
+const ASSETS=[["XAU","Gold"],["XAG","Silver"],["XPT","Platinum"],["XPD","Palladium"],["BTC","Bitcoin"]];
+const EVERY=30000,KEEP=120,KEY="live_ticks_v1";
+let H={};try{H=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
+const $=id=>document.getElementById(id);
+const fmt=n=>"$"+n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+$("grid").innerHTML=ASSETS.map(a=>`<div class="card"><h2>${a[1]}</h2><div class="price" id="p${a[0]}">--</div><div class="chg" id="c${a[0]}">&nbsp;</div><svg id="s${a[0]}" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"></svg></div>`).join("");
+function draw(sym){
+  const h=H[sym]||[];if(!h.length)return;
+  const first=h[0].p,last=h[h.length-1].p,pct=(last/first-1)*100;
+  $("p"+sym).textContent=fmt(last);
+  const c=$("c"+sym);c.className="chg "+(pct>=0?"up":"down");
+  c.textContent=h.length<2?"Tracking started":(pct>=0?"+":"")+pct.toFixed(2)+"% since first reading";
+  if(h.length>1){const v=h.map(x=>x.p),mn=Math.min(...v),mx=Math.max(...v),r=mx-mn||1;
+    $("s"+sym).innerHTML='<polyline points="'+v.map((y,i)=>(i/(v.length-1)*100).toFixed(1)+","+(38-(y-mn)/r*36).toFixed(1)).join(" ")+'"/>';}
+}
+function insight(){
+  const g=H.XAU&&H.XAU.at(-1),s=H.XAG&&H.XAG.at(-1);let t="";
+  if(g&&s)t+="Gold to silver ratio is "+(g.p/s.p).toFixed(1)+" (ounces of silver needed to buy one ounce of gold). ";
+  const mv=ASSETS.map(a=>{const h=H[a[0]];return h&&h.length>1?[a[1],(h.at(-1).p/h[0].p-1)*100]:null}).filter(Boolean).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
+  if(mv.length)t+="Biggest mover since first reading: "+mv[0][0]+" ("+(mv[0][1]>=0?"+":"")+mv[0][1].toFixed(2)+"%).";
+  if(t)$("ins").textContent=t;
+}
+async function tick(){
+  try{
+    const res=await Promise.all(ASSETS.map(a=>fetch("https://api.gold-api.com/price/"+a[0]).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})));
+    const now=Date.now();
+    res.forEach((d,i)=>{const s=ASSETS[i][0];if(typeof d.price!=="number")return;(H[s]=H[s]||[]).push({t:now,p:d.price});if(H[s].length>KEEP)H[s].shift();draw(s)});
+    try{localStorage.setItem(KEY,JSON.stringify(H))}catch(e){}
+    insight();$("dot").className="dot ok";$("stat").textContent="Live, updated "+new Date(now).toLocaleTimeString();
+  }catch(e){
+    $("dot").className="dot bad";
+    $("stat").textContent="Could not reach the price feed. Retrying in 30 seconds.";
+  }
+}
+
+// TradingView free embeddable widgets (no API key)
+const DARK=matchMedia("(prefers-color-scheme:dark)").matches,THEME=DARK?"dark":"light";
+function tv(id,name,cfg){const c=$(id);if(!c)return;const sc=document.createElement("script");sc.src="https://s3.tradingview.com/external-embedding/embed-widget-"+name+".js";sc.async=true;sc.text=JSON.stringify(cfg);c.appendChild(sc);}
+const SYM=[["OANDA:XAUUSD","Gold"],["OANDA:XAGUSD","Silver"],["OANDA:XPTUSD","Platinum"],["OANDA:XPDUSD","Palladium"],["BITSTAMP:BTCUSD","Bitcoin"]];
+tv("w-tape","ticker-tape",{symbols:SYM.map(x=>({proName:x[0],title:x[1]})),showSymbolLogo:true,colorTheme:THEME,isTransparent:false,displayMode:"adaptive",locale:"en"});
+tv("w-chart","advanced-chart",{autosize:true,symbol:"OANDA:XAUUSD",interval:"60",timezone:"Etc/UTC",theme:THEME,style:"1",locale:"en",allow_symbol_change:true,calendar:false,support_host:"https://www.tradingview.com"});
+tv("w-over","market-overview",{colorTheme:THEME,dateRange:"12M",showChart:true,locale:"en",width:"100%",height:"420",isTransparent:false,showSymbolLogo:true,showFloatingTooltip:false,tabs:[{title:"Metals",symbols:SYM.slice(0,4).map(x=>({s:x[0],d:x[1]}))},{title:"Crypto",symbols:[{s:"BITSTAMP:BTCUSD",d:"Bitcoin"},{s:"BITSTAMP:ETHUSD",d:"Ethereum"}]},{title:"India",symbols:[{s:"NSE:NIFTY",d:"Nifty 50"},{s:"BSE:SENSEX",d:"Sensex"},{s:"FX_IDC:USDINR",d:"USD/INR"}]}]});
+ASSETS.forEach(a=>draw(a[0]));insight();
+tick();setInterval(tick,EVERY);
+</script></body></html>

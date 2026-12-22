@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Live Sales</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#F5F7FA;--panel:#fff;--ink:#0F2742;--mute:#5B6B7F;--line:#DCE3EB;--up:#1E8E5A;--down:#C0392B;--navy:#1F3A5F;--amber:#B26A00;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{--bg:#0E1726;--panel:#15233A;--ink:#E8EEF6;--mute:#9AABC0;--line:#27395A;--up:#3DCB8A;--down:#E5675A;--navy:#7FA6DB;--amber:#F0B45A;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:24px 20px 48px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:16px}
+h1{font-size:22px;font-weight:600;margin:0}.sub{color:var(--mute);font-size:13px;margin:2px 0 0}a{color:var(--navy)}
+.mode{font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:4px;border:1px solid var(--line);background:var(--panel)}
+.mode.demo{color:var(--amber);border-color:var(--amber)}.mode.real{color:var(--up);border-color:var(--up)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);background:var(--panel);border:1px solid var(--line);border-radius:6px;margin-bottom:14px}
+.kpi{padding:14px 18px}.kpi+.kpi{border-left:1px solid var(--line)}.kpi b{display:block;font-size:25px;font-weight:600}.kpi span{color:var(--mute);font-size:12.5px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px}.panel.wide{grid-column:1/-1}
+h2{font-size:14px;font-weight:600;margin:0 0 8px}
+svg.bars{width:100%;height:110px;display:block}svg.bars rect{fill:var(--navy)}
+.row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid var(--line);font-size:13.5px}.row:first-of-type{border-top:0}
+.bar{height:6px;background:var(--navy);border-radius:3px;margin-top:3px}
+.new{animation:fl 1.2s}@keyframes fl{from{background:rgba(42,157,143,.25)}}@media (prefers-reduced-motion:reduce){.new{animation:none}}
+.sm{color:var(--mute);font-size:12.5px}
+@media (max-width:720px){.kpis{grid-template-columns:repeat(2,1fr)}.kpi:nth-child(3){border-left:0}.kpi:nth-child(n+3){border-top:1px solid var(--line)}.grid{grid-template-columns:1fr}}
+</style></head><body><main>
+<header><div><h1>Live sales</h1><p class="sub"><a href="index.html">Sales dashboard</a> · <a href="live.html">Live markets</a></p></div><span class="mode" id="mode"></span></header>
+<section class="kpis"><div class="kpi"><b id="k1">--</b><span>Revenue today</span></div><div class="kpi"><b id="k2">--</b><span>Orders today</span></div><div class="kpi"><b id="k3">--</b><span>Average order value</span></div><div class="kpi"><b id="k4">--</b><span>Orders, last 15 minutes</span></div></section>
+<section class="grid">
+<div class="panel wide"><h2>Revenue per minute, last 30 minutes</h2><svg class="bars" id="bars" viewBox="0 0 300 100" preserveAspectRatio="none" aria-label="Revenue per minute"></svg></div>
+<div class="panel"><h2>Top products today</h2><div id="top"></div></div>
+<div class="panel"><h2>Latest orders</h2><div id="recent"></div></div>
+</section>
+<p class="sm" id="foot"></p>
+</main>
+<script>
+/* ===== CONFIG =====
+   Paste the "Publish to web, CSV" link of your Google Sheet here to use real data.
+   Required columns (row 1 headers): timestamp, order_id, store, product_name, quantity, unit_price
+   timestamp example: 2026-12-21 14:35:10   Leave empty for demo mode. */
+const SALES_CSV_URL="";
+const REFRESH_MS=30000;
+const PRODUCTS=__PRODUCTS__;
+const STORES=["Downtown","Riverside","Airport","University","Suburban Mall","Online"];
+const $=id=>document.getElementById(id);
+const usd=n=>"$"+n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+let orders=[];   // {t,id,store,lines:[{p,q,price}],total}
+const DEMO=!SALES_CSV_URL;
+$("mode").className="mode "+(DEMO?"demo":"real");$("mode").textContent=DEMO?"DEMO: simulated orders":"LIVE: Google Sheet feed";
+$("foot").textContent=DEMO?"Orders on this page are simulated from the product catalogue to show how the live view behaves. Add your Google Sheet link in SALES_CSV_URL to show real sales.":"Reads your published Google Sheet every 30 seconds.";
+
+function pick(){const w=PRODUCTS.map(x=>x.w),s=w.reduce((a,b)=>a+b,0);let r=Math.random()*s;for(const p of PRODUCTS){r-=p.w;if(r<=0)return p}return PRODUCTS[0]}
+let seq=1000;
+function fake(t){const n=[1,1,1,2,2,3][Math.floor(Math.random()*6)],lines=[];
+  for(let i=0;i<n;i++){const p=pick();lines.push({p:p.n,q:1+(Math.random()<.3?1:0),price:p.p})}
+  return{t,id:"D"+(++seq),store:STORES[Math.floor(Math.random()*STORES.length)],lines,total:lines.reduce((a,l)=>a+l.q*l.price,0)}}
+function seed(){const now=Date.now();let t=Math.max(now-90*60000,new Date().setHours(0,0,0,0));while(t<now){orders.push(fake(t));t+=20000+Math.random()*60000}}
+function parseCSV(txt){const rows=[];let f="",r=[],q=false;
+  for(let i=0;i<txt.length;i++){const c=txt[i];
+    if(q){if(c==='"'&&txt[i+1]==='"'){f+='"';i++}else if(c==='"')q=false;else f+=c}
+    else if(c==='"')q=true;else if(c===","){r.push(f);f=""}
+    else if(c==="\n"){r.push(f);rows.push(r);r=[];f=""}else if(c!=="\r")f+=c}
+  if(f||r.length){r.push(f);rows.push(r)}return rows}
+async function load(){
+  const txt=await (await fetch(SALES_CSV_URL,{cache:"no-store"})).text(),rows=parseCSV(txt),h=rows[0].map(x=>x.trim().toLowerCase()),ix=n=>h.indexOf(n),m={};
+  rows.slice(1).forEach(r=>{if(r.length<h.length)return;const id=r[ix("order_id")],t=new Date(r[ix("timestamp")].replace(" ","T")).getTime();if(!id||isNaN(t))return;
+    const q=+r[ix("quantity")]||0,price=+r[ix("unit_price")]||0;
+    const o=m[id]=m[id]||{t,id,store:r[ix("store")]||"",lines:[],total:0};o.lines.push({p:r[ix("product_name")],q,price});o.total+=q*price});
+  orders=Object.values(m).sort((a,b)=>a.t-b.t)}
+function render(){
+  const now=Date.now(),d0=new Date().setHours(0,0,0,0),today=orders.filter(o=>o.t>=d0),rev=today.reduce((a,o)=>a+o.total,0);
+  $("k1").textContent=usd(rev);$("k2").textContent=today.length.toLocaleString("en-US");$("k3").textContent=today.length?usd(rev/today.length):"--";
+  $("k4").textContent=orders.filter(o=>o.t>now-15*60000).length;
+  const b=Array(30).fill(0);orders.forEach(o=>{const a=Math.floor((now-o.t)/60000);if(a>=0&&a<30)b[29-a]+=o.total});
+  const mx=Math.max(...b,1);$("bars").innerHTML=b.map((v,i)=>`<rect x="${i*10+1}" y="${100-v/mx*96}" width="8" height="${v/mx*96}" rx="1"></rect>`).join("");
+  const tp={};today.forEach(o=>o.lines.forEach(l=>tp[l.p]=(tp[l.p]||0)+l.q*l.price));
+  const top=Object.entries(tp).sort((a,b)=>b[1]-a[1]).slice(0,6),tm=top.length?top[0][1]:1;
+  $("top").innerHTML=top.map(x=>`<div class="row" style="display:block"><div style="display:flex;justify-content:space-between"><span>${x[0]}</span><b>${usd(x[1])}</b></div><div class="bar" style="width:${x[1]/tm*100}%"></div></div>`).join("")||'<p class="sm">No orders yet today.</p>';
+  $("recent").innerHTML=orders.slice(-8).reverse().map((o,i)=>`<div class="row ${i===0&&DEMO?"new":""}"><span>${new Date(o.t).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})} · ${o.store} · ${o.lines.length} item${o.lines.length>1?"s":""}</span><b>${usd(o.total)}</b></div>`).join("")||'<p class="sm">No orders yet.</p>';
+}
+async function init(){
+  if(DEMO){seed();render();(function next(){setTimeout(()=>{orders.push(fake(Date.now()));if(orders.length>3000)orders.shift();render();next()},2000+Math.random()*4000)})();setInterval(render,30000)}
+  else{const go=async()=>{try{await load();render()}catch(e){$("foot").textContent="Could not read the Google Sheet. Check that it is published to the web as CSV."}};go();setInterval(go,REFRESH_MS)}
+}
+init();
+</script></body></html>
