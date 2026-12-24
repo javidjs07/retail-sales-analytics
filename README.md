@@ -1,5 +1,8 @@
 # Retail Sales Analytics
 
+**Keywords:** data analytics, sales dashboard, sql, sqlite, python, power bi, etl, retail, business intelligence
+
+
 **Business question:** Which products sell best, when are sales highest, and where are revenue opportunities?
 
 An end-to-end analytics project: synthetic shop data → Python cleaning → SQL analysis → Power BI dashboard → five evidence-based findings.
